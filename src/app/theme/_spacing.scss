@@ -1,0 +1,6 @@
+$mui-spacing-unit: 8px;
+
+// Helper function to use MUI's scaling
+@function mui-spacing($factor) {
+  @return $factor * $mui-spacing-unit;
+}

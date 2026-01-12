@@ -1,0 +1,15 @@
+@use '../theme/spacing' as *;
+
+.mainlayout {
+  display: flex;
+  height: 100vh;
+
+  .mainContent {
+    min-height: 100vh;
+    background-color: var(--mui-palette-background-paper);
+    padding: mui-spacing(2);
+    flex-grow: 1;
+    overflow: auto;
+    // color: var(--mui-palette-secondary-main);
+  }
+}
