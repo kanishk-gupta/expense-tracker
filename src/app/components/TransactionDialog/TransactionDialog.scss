@@ -1,0 +1,42 @@
+@use '../../theme/spacing' as *;
+@use '../../theme/breakpoints' as *;
+
+
+.transaction-dialog {
+  .form-rows {
+    display: flex;
+    flex-direction: column;
+    gap: mui-spacing(2);
+    margin-top: mui-spacing(2);
+
+    .txn-row {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      /* display: grid;
+      grid-template-columns: 120px 120px 1fr 200px auto auto;
+      gap: mui-spacing(1);
+      align-items: center;
+
+      @media (max-width: 768px) {
+        grid-template-columns: 1fr;
+      } */
+    }
+
+    .divider {
+      padding-top: mui-spacing(2);
+      width: 100%;
+    }
+
+    /* .input-field {
+      min-width: 0;
+    } */
+  }
+
+  .add-button {
+    margin-top: mui-spacing(2);
+  }
+
+  
+}

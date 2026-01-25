@@ -6,6 +6,8 @@ import { SuspenseComponent } from './components';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Transactions = lazy(() => import('./pages/Transactions'));
 
 const AppRouter = createBrowserRouter([
   {
@@ -22,7 +24,11 @@ const AppRouter = createBrowserRouter([
       },
       {
         path: 'expenses',
-        element: <Dashboard />
+        element: <Transactions />
+      },
+      {
+        path: 'settings',
+        element: <Settings />
       },
       {
         path: '*',

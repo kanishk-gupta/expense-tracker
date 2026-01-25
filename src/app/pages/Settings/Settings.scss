@@ -1,0 +1,16 @@
+@use '../../theme/spacing' as *;
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: mui-spacing(2);
+
+  .paper {
+    padding: mui-spacing(3) mui-spacing(2);
+    background-color: var(--mui-palette-background-paper);
+
+    .subtitle {
+      font-size: mui-spacing(1.5);
+    }
+  }
+}

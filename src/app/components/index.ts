@@ -1,4 +1,9 @@
 export { default as SuspenseComponent } from './SuspenseComponent';
 export { default as ErrorBoundary } from './ErrorBoundary';
-export { default as HeaderComponent } from './HeaderComponent';
+export { default as Header } from './HeaderComponent';
 export { default as Drawer } from './DrawerComponent';
+export { default as TransactionDialog } from './TransactionDialog';
+export { default as EnhancedTableHead } from './EnhancedTableHead';
+export { default as EnhancedTablePagination } from './EnhancedTablePagination';
+export { default as TooltipIconButton } from './TooltipIconButton';
+export { default as ConfirmationDialog } from './ConfirmationDialog';

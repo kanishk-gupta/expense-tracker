@@ -1,3 +1,4 @@
+import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router';
 
@@ -12,22 +13,30 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 
 import type { RootState } from '../../redux/store';
-import { themeConfigActions } from '../../redux/slices';
+import { uiActions } from '../../redux/slices';
 import navItems from '../../navigation';
 
 
-const DrawerComponent = () => {
-  const { drawerWidth, drawerOpen } = useSelector((state: RootState) => state.themeConfiguration);
+const DrawerComponent: React.FC = () => {
+  const { drawerWidth, drawerOpen } = useSelector((state: RootState) => state.uiConfig);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  /**
+   * Handle drawer close
+   */
   const handleDrawerClose = () => {
-    dispatch(themeConfigActions.setDrawer(false));
+    dispatch(uiActions.setDrawer(false));
   };
 
+  /**
+   * Handles navigation to a specified path and closes the drawer
+   *
+   * @param {string} path 
+   */
   const handleNavigate = (path: string) => {
     navigate(path);
-    dispatch(themeConfigActions.setDrawer(false));
+    dispatch(uiActions.setDrawer(false));
   };
 
 
@@ -43,7 +52,9 @@ const DrawerComponent = () => {
               selected={location.pathname === item.path}
               onClick={() => handleNavigate(item.path)}
             >
-              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemIcon sx={{
+                minWidth: (theme) => theme.spacing(5)
+              }}>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
             </ListItemButton>
           </ListItem>

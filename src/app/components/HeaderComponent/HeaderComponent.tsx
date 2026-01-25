@@ -1,3 +1,4 @@
+import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 
 import AppBar from '@mui/material/AppBar';
@@ -9,26 +10,27 @@ import Brightness4Icon from '@mui/icons-material/Brightness4';
 import BrightnessHighIcon from '@mui/icons-material/BrightnessHigh';
 
 import type { RootState } from '../../redux/store';
-import { themeConfigActions } from '../../redux/slices';
+import { uiActions, settingActions } from '../../redux/slices';
 import budgetImg from '../../../assets/budget.png';
+import TooltipIconButton from '../TooltipIconButton';
 
 
-const HeaderComponent = () => {
-  const { themeMode } = useSelector((state: RootState) => state.themeConfiguration);
+const HeaderComponent: React.FC = () => {
+  const { themeMode } = useSelector((state: RootState) => state.settings);
   const dispatch = useDispatch();
 
   /**
    * Handle drawer toggle
    */
   const handleMenuToogle = () => {
-    dispatch(themeConfigActions.toggleDrawer());
+    dispatch(uiActions.toggleDrawer());
   };
 
   /**
    * Handle theme toggle
    */
   const handleThemeChange = () => {
-    dispatch(themeConfigActions.toggleTheme());
+    dispatch(settingActions.toggleTheme());
   };
 
   return (
@@ -52,9 +54,13 @@ const HeaderComponent = () => {
           Expense Tracker
         </Typography>
 
-        <IconButton color="inherit" onClick={handleThemeChange}>
+        <TooltipIconButton
+          iconButtonProps={{ color: 'inherit' }}
+          tooltipProps={{ title: `Swith to ${themeMode === 'light' ? 'dark' : 'light'} theme` }}
+          onClick={handleThemeChange}
+        >
           {themeMode === 'light' ? <Brightness4Icon /> : <BrightnessHighIcon/>}
-        </IconButton>
+        </TooltipIconButton>
       </Toolbar>
     </AppBar>
   );

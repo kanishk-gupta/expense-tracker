@@ -8,16 +8,14 @@ import ErrorIcon from '@mui/icons-material/Error';
 
 const NotFound = () => {
   return (
-    <Container>
+    <Container maxWidth="lg" sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center' }} >
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', p: 2 }}>
         <ErrorIcon fontSize="large" color="warning" sx={{ mr: 1 }} />
-        <Typography variant='h4' color="textDisabled">
+        <Typography variant='h4' color="textDisabled" align="center">
           404 - Not Found
         </Typography>
       </Box>
-      <Typography>
-        <Link component={RouterLink} to="/">Go back home</Link>
-      </Typography>
+      <Link align="center" component={RouterLink} to="/">Go back home</Link>
     </Container>
   )
 }
