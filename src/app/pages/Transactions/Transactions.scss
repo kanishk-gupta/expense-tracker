@@ -6,20 +6,6 @@
   flex-direction: column;
   gap: mui-spacing(2);
 
-  .header {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: mui-spacing(2);
-
-    @include breakpoint-down('sm') {
-      flex-direction: column;
-      align-items: center;
-      gap: mui-spacing(1);
-    }
-  }
-
   .summary {
     padding: mui-spacing(3) mui-spacing(2);
     display: flex;
@@ -35,9 +21,13 @@
 
   .records {
     padding: mui-spacing(3) mui-spacing(2);
-      width: 100%;
+    width: 100%;
     // overflow-y: auto;
     // min-width: mui-spacing(50);
+
+    .skeleton {
+      margin-top: mui-spacing(1);
+    }
 
     .note { 
       font-size: mui-spacing(1.5);

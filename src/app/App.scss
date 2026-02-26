@@ -1,7 +1,59 @@
+@use './theme/spacing' as *;
+@use './theme/breakpoints' as *;
+
 html,
 body,
 #root {
   /* max-width: 1280px; */
   height: 100vh;
   margin: 0 auto;
+
+  .auth-container {
+    // min-height: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: mui-spacing(2);
+
+    .card {
+      padding: mui-spacing(1);
+      width: mui-spacing(60);
+      max-width: 100%;
+
+      .header {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: mui-spacing(2);
+        
+        @include breakpoint-down('sm') {
+          padding-top: mui-spacing(1);
+        }
+
+        .title {
+          text-align: center;
+        }
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: mui-spacing(2);
+
+        .subtext {
+          display: flex;
+          flex-direction: row;
+          justify-content: flex-start;
+          align-items: center;
+        }
+      }
+
+      .submit {
+        margin-top: mui-spacing(1);
+      }
+    }
+
+  }
 }

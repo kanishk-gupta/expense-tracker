@@ -1,0 +1,7 @@
+@use '../../theme/spacing' as *;
+
+.signin { 
+  .error-alert {
+    margin-bottom: mui-spacing(4);
+  }
+}

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import Typography from '@mui/material/Typography';
@@ -10,11 +9,12 @@ import MenuItem from '@mui/material/MenuItem';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 
-import type { SelectChangeEvent } from '@mui/material';
-import type { CurrencyCode } from '../../types';
+import { PageHeader } from '../../components';
 import { currencyOptions } from '../../constants';
-import type { RootState } from '../../redux/store';
 import { settingActions } from '../../redux/slices';
+import type { RootState } from '../../redux/store';
+import type { CurrencyCode } from '../../types';
+import type { SelectChangeEvent } from '@mui/material';
 import './Settings.scss';
 
 
@@ -35,7 +35,7 @@ const Settings: React.FC = () => {
 
   return (
     <Box className="settings-page">
-      <Typography variant='h4' textAlign="left" gutterBottom>Settings</Typography>
+      <PageHeader title='Settings' />
 
       <Paper className="paper" elevation={1}>
         <Grid container spacing={2} alignItems="center">

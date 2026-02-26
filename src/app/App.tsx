@@ -1,12 +1,14 @@
 import React from 'react';
 import { RouterProvider } from 'react-router/dom';
 import { ThemeProvider, CssBaseline } from '@mui/material';
+import { ApolloProvider } from '@apollo/client/react';
 
 import './App.scss';
 import { useCreateTheme } from './theme';
 import AppRouter from './AppRouter';
 import { ErrorBoundary } from './components';
-// import { useMuiBreakpointCssVars } from './hooks';
+import { SnackbarProvider } from './context';
+import apolloClient from './apollo/client';
 
 const App: React.FC = () => {
   const theme = useCreateTheme();
@@ -20,12 +22,17 @@ const App: React.FC = () => {
   )
 };
 
+// Note: Done to use "useMuiBreakpointCssVars" hook
 const AppContent: React.FC = () => {
   // useMuiBreakpointCssVars();  //  Injects theme variables
   return (
     <ErrorBoundary>
-      <CssBaseline />
-      <RouterProvider router={AppRouter} />
+      <SnackbarProvider>
+        <ApolloProvider client={apolloClient}>
+          <CssBaseline />
+          <RouterProvider router={AppRouter} />
+        </ApolloProvider>
+      </SnackbarProvider>
     </ErrorBoundary>
   )
 };

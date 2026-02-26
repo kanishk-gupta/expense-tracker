@@ -1,0 +1,12 @@
+@use '../../theme/spacing' as *;
+@use '../../theme/breakpoints' as *;
+
+.profile {
+
+  .container {
+    padding: mui-spacing(2);
+    /* @include breakpoint-down('sm') {
+      padding: mui-spacing(1);
+    } */
+  }
+}

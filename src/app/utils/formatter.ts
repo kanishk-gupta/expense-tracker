@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import type { TransactionType } from "../types";
+import type { TransactionType, UserProps } from "../types";
 
 /**
  * Formats a numeric amount into a display string with optional sign and currency symbol
@@ -25,4 +25,16 @@ export const formatAmount = (amount: number, type?: TransactionType, symbol?: st
 export const formatDatetime = (datetime: string, format: string = 'YYYY-MM-DD hh:mm:ss A'): string => {
   if (!datetime) { return datetime; }
   return dayjs(datetime).format(format);
+};
+
+/**
+ * Extract the initial form fullname or email
+ *
+ * @param {UserProps} user 
+ * @returns {string}
+ */
+export const getInitial = (user: UserProps | null): string => {
+  if (!user) return 'U';
+  const initial = user.fullname?.[0] || user.email?.[0];
+  return initial?.toUpperCase();
 };

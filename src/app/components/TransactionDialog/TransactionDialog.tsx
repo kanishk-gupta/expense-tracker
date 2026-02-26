@@ -1,6 +1,9 @@
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
+import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -23,25 +26,20 @@ import Divider from '@mui/material/Divider';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTheme } from '@mui/material/styles';
-import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form';
-import { yupResolver } from '@hookform/resolvers/yup';
-import * as yup from 'yup';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 
-import type { Transaction, NewTransactionProps } from '../../types';
+import type { Transaction, NewTransactionProps, TransactionFormProps } from '../../types';
 import type { RootState } from '../../redux/store';
-import { transactionActions } from '../../redux/slices';
+// import { transactionActions } from '../../redux/slices';
 import './TransactionDialog.scss';
 
-type TransactionFormProps = {
-  transactions: NewTransactionProps[];
-};
 
 type TDialog = {
   open: boolean;
   onClose: () => void;
+  onSave: (data: TransactionFormProps) => void;
   transactionValue?: Transaction | null
 };
 
@@ -89,12 +87,12 @@ const createEmptyRow = (): NewTransactionProps => ({
 
 const MAX_TRANSACTIONS = 10;
 
-const TransactionDialog: FC<TDialog> = ({ open, onClose, transactionValue }) => {
+const TransactionDialog: React.FC<TDialog> = ({ open, onClose, onSave, transactionValue }) => {
   const theme = useTheme();
-  const dispatch = useDispatch();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const { currencySymbol } = useSelector((state: RootState) => state.settings);
   const isEdit = !!transactionValue?.id;
+  
 
   const {
     control,
@@ -133,15 +131,6 @@ const TransactionDialog: FC<TDialog> = ({ open, onClose, transactionValue }) => 
     onClose();
   };
 
-  /* const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const formJson = Object.fromEntries((formData as any).entries());
-    const email = formJson.email;
-    console.log(email);
-    onClose();
-  }; */
-
   /**
    * Adds an new transaction row upto 10
    */
@@ -167,29 +156,9 @@ const TransactionDialog: FC<TDialog> = ({ open, onClose, transactionValue }) => 
    *
    * @param { TransactionFormProps } data
    */
-  const onSubmit = (data: TransactionFormProps) => {
-    // console.log("Data : ", data);
-    if (transactionValue?.id) {
-      const row = data.transactions[0];
-      dispatch(transactionActions.updateTransaction({
-        id: transactionValue?.id,
-        amount: Number(row.amount),
-        type: row.type,
-        note: row.note?.trim(),
-        datetime: dayjs(row.datetime).format('YYYY-MM-DD hh:mm:ss A'),
-      }))
-    } else {
-      const payload = data.transactions.filter(row => row.amount > 0).map(row => ({
-        amount: Number(row.amount),
-        type: row.type,
-        note: row.note?.trim(),
-        datetime: dayjs(row.datetime).format('YYYY-MM-DD hh:mm:ss A'),
-      }));
-      console.log("payload : ", payload);
-
-      if (payload.length > 0) {
-        dispatch(transactionActions.addTransactions(payload));
-      }
+  const onSubmit = async (data: TransactionFormProps) => {
+    if (data.transactions.length) {
+      onSave(data);
     }
     onClose();
   };
@@ -337,7 +306,7 @@ const TransactionDialog: FC<TDialog> = ({ open, onClose, transactionValue }) => 
   )
 };
 
-const AmountField: FC<AmountFieldProps> = ({ index, control, errors, currencySymbol }) => {
+const AmountField: React.FC<AmountFieldProps> = ({ index, control, errors, currencySymbol }) => {
 
   const type = useWatch({
     control,

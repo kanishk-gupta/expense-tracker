@@ -1,9 +1,10 @@
 import { useMemo, useState, useEffect, type FC } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useQuery, useMutation } from '@apollo/client/react';
+import dayjs from 'dayjs';
 
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
-import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import Table from '@mui/material/Table';
@@ -11,8 +12,9 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import DeleteIcon from '@mui/icons-material/Delete';
+import Skeleton from '@mui/material/Skeleton';
 
-import type { IHeadCell, TOrder, Transaction } from '../../types';
+import type { IHeadCell, TOrder, Transaction, TransactionFormProps, TInputGQL, TResponseGQL } from '../../types';
 import type { RootState } from '../../redux/store';
 import {
   TransactionDialog,
@@ -20,10 +22,14 @@ import {
   EnhancedTablePagination,
   TooltipIconButton,
   ConfirmationDialog,
+  PageHeader,
 } from '../../components';
 import { transactionActions } from '../../redux/slices';
 import './Transactions.scss';
 import { formatAmount, formatDatetime } from '../../utils';
+import { FETCH_TRANSACTIONS_QUERY } from '../../apollo/queries';
+import { CREATE_TRANSACTIONS_MUTATION, DELETE_TRANSACTION_MUTATION, UPDATE_TRANSACTION_MUTATION } from '../../apollo/mutations';
+import { useSnackbar } from '../../hooks';
 
 const headCells: IHeadCell[] = [
   {
@@ -55,10 +61,31 @@ type TConfirmDialogState = {
   id: string | null
 };
 
+type TTxns = {
+  transactions: {
+    totalCount: number;
+    transactions: Transaction[];
+  }
+};
+
+type TCreateTxnResponse = {
+  createTransactions: TResponseGQL<unknown>
+};
+
+type TUpdateResponse = {
+  updateTransaction: TResponseGQL<unknown>
+};
+
+type TDeleteResponse = {
+  deleteTransaction: TResponseGQL<unknown>
+};
+
 const Transactions: FC = () => {
   const dispath = useDispatch();
+  const { showSnackbar } = useSnackbar();
   const { currencySymbol } = useSelector((state: RootState) => state.settings);
-  const { transactions } = useSelector((state: RootState) => state.transactions);
+  // Try to implement useOptimistic here 
+  // const { transactions } = useSelector((state: RootState) => state.transactions);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [order, setOrder] = useState<TOrder>('desc');
   const [orderBy, setOrderBy] = useState('datetime');
@@ -66,15 +93,27 @@ const Transactions: FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<TConfirmDialogState>({ isOpen: false, id: null });
-  
-  const totalExpense = useMemo(() => {
-    return transactions.reduce((sum, value) => {
+
+  const { data, loading } = useQuery<TTxns>(FETCH_TRANSACTIONS_QUERY, {
+    variables: { page, pageSize, sortBy: orderBy, sortOrder: order },
+    fetchPolicy: 'cache-and-network',
+  });
+  const [createTransactions] = useMutation<TCreateTxnResponse, TInputGQL<unknown>>(CREATE_TRANSACTIONS_MUTATION);
+  const [updateTransaction] = useMutation<TUpdateResponse, TInputGQL<unknown>>(UPDATE_TRANSACTION_MUTATION);
+  const [deleteTransaction] = useMutation<TDeleteResponse, { id: string }>(DELETE_TRANSACTION_MUTATION);
+
+  const { transactions, totalCount, totalExpense } = useMemo(() => {
+    console.log("data : ", data);
+    const txns = data?.transactions?.transactions ?? [];
+    const totalCount: number = data?.transactions?.totalCount ?? 0;
+    const total = txns.reduce((sum, value) => {
       const sign = value.type === 'credit' ? 1 : -1;
       return sum + sign * value.amount;
     }, 0);
-  }, [transactions]);
+    return { transactions: txns, totalCount, totalExpense: total };
+  }, [data]);
 
-  const sortedRows = useMemo(() => {
+  /* const sortedRows = useMemo(() => {
     return [...transactions].sort((a, b) => {
       const aVal = a[orderBy as keyof Transaction];
       const bVal = b[orderBy as keyof Transaction];
@@ -83,7 +122,7 @@ const Transactions: FC = () => {
       return 0;
     })
     .slice(page * pageSize, page * pageSize + pageSize);
-  }, [transactions, order, orderBy, page, pageSize]);
+  }, [transactions, order, orderBy, page, pageSize]); */
 
   useEffect(() => {
     if (!dialogOpen) { setEditTransaction(null) }
@@ -106,6 +145,7 @@ const Transactions: FC = () => {
     const isAsc = orderBy === key && order === 'asc';
     setOrder(isAsc ? 'desc' : 'asc');
     setOrderBy(key);
+    setPage(0);
   };
   
 
@@ -158,22 +198,68 @@ const Transactions: FC = () => {
    * Handle transaction delete after confirmation
    *
    * @param { boolean | undefined } response
-   * @returns { void }
    */
-  const handleTxnDelete = (response: boolean | undefined): void => {
+  const handleTxnDelete = async (response: boolean | undefined) => {
     if (response && confirmDialog.id) {
       const txnId = confirmDialog.id;
-      dispath(transactionActions.deleteTransaction(txnId));
+      const deleteRes = await deleteTransaction({
+        variables: { id: txnId },
+        refetchQueries: [{ query: FETCH_TRANSACTIONS_QUERY, variables: { page, pageSize, sortBy: orderBy, sortOrder: order } }]
+      });
+      showSnackbar(deleteRes?.data?.deleteTransaction?.message || 'Transactions deleted successfully', 'success', 5000);
     }
     setConfirmDialog(confirmOpen => ({ isOpen: !confirmOpen.isOpen, id: null }));
   };
 
+  /**
+   * Handle add / update of transactions
+   *
+   * @param {TransactionFormProps} txnData
+   */
+  const handleTxnSave = async (txnData: TransactionFormProps) => {
+    if (!txnData?.transactions?.length) { return false; }
+    if (editTransaction?.id) {
+      const row = txnData?.transactions[0];
+      const payload = {
+        txnId: editTransaction?.id,
+        amount: Number(row.amount),
+        type: row.type,
+        note: row.note?.trim(),
+        datetime: dayjs(row.datetime).toDate(),
+      };
+      const updateRes = await updateTransaction({
+        variables: { input: payload },
+        refetchQueries: [{ query: FETCH_TRANSACTIONS_QUERY, variables: { page, pageSize, sortBy: orderBy, sortOrder: order } }]
+      });
+      showSnackbar(updateRes?.data?.updateTransaction?.message || 'Transactions updated successfully', 'success', 5000);
+    } else {
+      const payload = txnData.transactions.filter(row => row.amount > 0).map(row => ({
+        amount: Number(row.amount),
+        type: row.type,
+        note: row.note?.trim(),
+        datetime: dayjs(row.datetime).toDate(),
+      }));
+
+      try {
+        const createRes = await createTransactions({
+          variables: { input: payload },
+          refetchQueries: [{ query: FETCH_TRANSACTIONS_QUERY, variables: { page, pageSize, sortBy: orderBy, sortOrder: order } }]
+        });
+        showSnackbar(createRes?.data?.createTransactions?.message || 'Transactions created successfully', 'success', 5000);
+      } catch (error) {
+        console.log("ERROR in createTransactions : ", error);
+      }
+    }
+  };
+
   return (
     <Box className="expense-transactions">
-      <Box className="header">
-        <Typography variant='h4' textAlign="left">Transactions</Typography>
-        <Button variant="contained" onClick={toogleTxnDialog}>Add Transaction</Button>
-      </Box>
+      <PageHeader
+        title='Transactions'
+        hasButton={true}
+        onButtonClick={toogleTxnDialog}
+        buttonTitle='Add Transaction'
+      />
 
       <ExpenseSummary totalExpense={totalExpense} />
 
@@ -186,58 +272,62 @@ const Transactions: FC = () => {
         {!transactions?.length ? (
           <Typography textAlign="center" color='textSecondary'>No transactions added yet</Typography>
         ) : (
-          <>
-            <TableContainer>
-              <Table size="small">
-                <EnhancedTableHead
-                  headCells={headCells}
-                  onSort={handleSort}
-                  order={order}
-                  orderBy={orderBy}
-                  rowCount={sortedRows.length}
-                />
-                <TableBody>
-                  {sortedRows.map(row => (
-                    <TableRow
-                      hover
-                      className='records-row'
-                      key={row.id}
-                      onClick={() => handleEditDialog(row)}
-                    >
-                      <TableCell>
-                        <Typography>{row.type === 'debit' ? 'Expense' : 'Income'}</Typography>
-                        <Typography noWrap className='note' color="textDisabled">{row.note}</Typography>
-                      </TableCell>
-                      <TableCell className='records-cell' >{formatDatetime(row.datetime, 'llll')}</TableCell>
-                      <TableCell sx={{ color: row.type === 'credit' ? 'success.main' : 'error.main' }} align="right">
-                        {formatAmount(row.amount, row.type, currencySymbol)}
-                      </TableCell>
-                      <TableCell className='action-cell'>
-                        <TooltipIconButton
-                          tooltipProps={{ title: 'Delete Transaction' }}
-                          iconButtonProps={{ color: 'error' }}
-                          onClick={(event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => confirmDeleteTxn(event, row.id)}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </TooltipIconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <EnhancedTablePagination
-              page={page}
-              rowsPerPage={pageSize}
-              count={transactions.length}
-              onPageChange={handleChangePage}
-              onRowsPerPageChange={handlePageSizeChange}
-            />
-          </>
+          loading ? (
+            <Skeleton animation="wave" className='skeleton' variant="rounded" width="100%" height={240} />
+          ): (
+            <>
+              <TableContainer>
+                <Table size="small">
+                  <EnhancedTableHead
+                    headCells={headCells}
+                    onSort={handleSort}
+                    order={order}
+                    orderBy={orderBy}
+                    rowCount={transactions.length}
+                  />
+                  <TableBody>
+                    {transactions.map(row => (
+                      <TableRow
+                        hover
+                        className='records-row'
+                        key={row.id}
+                        onClick={() => handleEditDialog(row)}
+                      >
+                        <TableCell>
+                          <Typography>{row.type === 'debit' ? 'Expense' : 'Income'}</Typography>
+                          <Typography noWrap className='note' color="textDisabled">{row.note}</Typography>
+                        </TableCell>
+                        <TableCell className='records-cell' >{formatDatetime(row.datetime, 'llll')}</TableCell>
+                        <TableCell sx={{ color: row.type === 'credit' ? 'success.main' : 'error.main' }} align="right">
+                          {formatAmount(row.amount, row.type, currencySymbol)}
+                        </TableCell>
+                        <TableCell className='action-cell'>
+                          <TooltipIconButton
+                            tooltipProps={{ title: 'Delete Transaction' }}
+                            iconButtonProps={{ color: 'error' }}
+                            onClick={(event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => confirmDeleteTxn(event, row.id)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </TooltipIconButton>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <EnhancedTablePagination
+                page={page}
+                rowsPerPage={pageSize}
+                count={totalCount}
+                onPageChange={handleChangePage}
+                onRowsPerPageChange={handlePageSizeChange}
+              />
+            </>
+          )
         )}
       </Paper>
 
-      <TransactionDialog open={dialogOpen} onClose={toogleTxnDialog} transactionValue={editTransaction} />
+      <TransactionDialog open={dialogOpen} onClose={toogleTxnDialog} onSave={handleTxnSave} transactionValue={editTransaction} />
       <ConfirmationDialog
         isOpen={confirmDialog.isOpen}
         title="Delete Transaction"
